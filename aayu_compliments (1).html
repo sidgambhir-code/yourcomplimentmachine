@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aayu's Compliment Machine</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #ff6eb4;
+    --hot: #ff2d8a;
+    --yellow: #ffe94a;
+    --purple: #c94fff;
+    --bg: #fff0f7;
+    --dark: #2a0a1f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    padding: 20px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, #ffd6ec55 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, #e8c3ff55 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, #fff5c255 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header h1 {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    color: var(--hot);
+    text-shadow: 3px 3px 0 var(--yellow), 5px 5px 0 #ffb3d9;
+    animation: wobble 3s ease-in-out infinite;
+  }
+
+  .header .subtitle {
+    font-size: 1rem;
+    color: var(--purple);
+    font-weight: 700;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+  }
+
+  .scene {
+    position: relative;
+    z-index: 1;
+    width: 280px;
+    user-select: none;
+  }
+
+  svg.girl {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 8px 24px #ff6eb455);
+  }
+
+  .zone {
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .zone:hover { filter: brightness(1.12) saturate(1.3); }
+  .zone:active { filter: brightness(0.9); }
+
+  .hint {
+    position: absolute;
+    background: var(--yellow);
+    color: var(--dark);
+    font-size: 0.65rem;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 2px solid var(--dark);
+    pointer-events: none;
+    animation: float 2.5s ease-in-out infinite;
+    white-space: nowrap;
+    box-shadow: 2px 2px 0 var(--dark);
+  }
+  .hint::after { content: ' 👆'; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0006;
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: white;
+    border: 4px solid var(--dark);
+    border-radius: 24px;
+    padding: 32px 28px 24px;
+    max-width: 340px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 8px 8px 0 var(--dark);
+    animation: popIn 0.3s cubic-bezier(.34,1.56,.64,1);
+    position: relative;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.5) rotate(-5deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .modal-emoji {
+    font-size: 3.5rem;
+    display: block;
+    margin-bottom: 10px;
+    animation: spin 0.4s ease-out;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(-30deg) scale(0); }
+    to { transform: rotate(0) scale(1); }
+  }
+
+  .modal-title {
+    font-family: 'Pacifico', cursive;
+    font-size: 1.4rem;
+    color: var(--hot);
+    margin-bottom: 8px;
+    text-shadow: 2px 2px 0 var(--yellow);
+  }
+
+  .modal-text {
+    font-size: 1rem;
+    color: var(--dark);
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    padding: 12px;
+    background: var(--bg);
+    border-radius: 12px;
+    border: 2px dashed var(--pink);
+  }
+
+  .modal-close {
+    background: var(--hot);
+    color: white;
+    border: 3px solid var(--dark);
+    border-radius: 50px;
+    padding: 10px 28px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--dark);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .modal-close:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--dark);
+  }
+  .modal-close:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--dark);
+  }
+
+  .footer {
+    margin-top: 18px;
+    font-size: 0.82rem;
+    color: #c07;
+    font-weight: 700;
+    text-align: center;
+    z-index: 1;
+    position: relative;
+    opacity: 0.8;
+    line-height: 1.7;
+  }
+
+  .footer .love-note {
+    display: block;
+    font-size: 0.75rem;
+    color: #a05;
+    opacity: 0.7;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  .sparkle {
+    position: fixed;
+    font-size: 1.4rem;
+    pointer-events: none;
+    z-index: 999;
+    animation: burst 0.7s ease-out forwards;
+  }
+
+  @keyframes burst {
+    0% { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Aayu's Compliment Machine</h1>
+  <p class="subtitle">Click any part of the picture for a sweet compliment</p>
+</div>
+
+<div class="scene">
+  <!--
+    AAYU CLIPART — tall slim South Asian girl, straight dark hair,
+    delicate facial features (small nose + stud, defined brows, smirky smile),
+    pink Nike cap, pink outfit.
+    ViewBox: 240 wide × 520 tall (5'9" tall proportion)
+  -->
+  <svg class="girl" viewBox="0 0 240 520" xmlns="http://www.w3.org/2000/svg">
+
+    <!-- ground shadow -->
+    <ellipse cx="120" cy="508" rx="68" ry="10" fill="#ff6eb422"/>
+
+    <!-- ═══ LEGS ═══ -->
+    <g class="zone" id="zone-legs" onclick="showCompliment('legs', event)">
+      <!-- very slim long legs -->
+      <rect x="88"  y="340" width="24" height="130" rx="12" fill="#d4926e"/>
+      <rect x="118" y="340" width="24" height="130" rx="12" fill="#d4926e"/>
+      <!-- left shoe — white sneaker vibe -->
+      <ellipse cx="100" cy="472" rx="18" ry="8"  fill="#fff" stroke="#ccc" stroke-width="1.5"/>
+      <rect    x="84"  y="464" width="32" height="10" rx="5" fill="#f0f0f0" stroke="#ccc" stroke-width="1"/>
+      <!-- right shoe -->
+      <ellipse cx="130" cy="472" rx="18" ry="8"  fill="#fff" stroke="#ccc" stroke-width="1.5"/>
+      <rect    x="114" y="464" width="32" height="10" rx="5" fill="#f0f0f0" stroke="#ccc" stroke-width="1"/>
+    </g>
+
+    <!-- ═══ BODY / OUTFIT ═══ -->
+    <g class="zone" id="zone-body" onclick="showCompliment('body', event)">
+      <!-- slim torso top (crop-top / fitted tee area) -->
+      <rect x="82" y="192" width="76" height="72" rx="10" fill="#ff2d8a"/>
+      <!-- tiny waist -->
+      <rect x="88" y="258" width="64" height="14" rx="7" fill="#e0246e"/>
+      <!-- slim straight pants / jeans -->
+      <path d="M86,270 Q82,340 88,340 L106,340 Q110,300 120,295 Q130,300 134,340 L152,340 Q158,340 154,270 Z" fill="#3a3a6e"/>
+      <!-- jeans crease detail -->
+      <line x1="120" y1="275" x2="120" y2="340" stroke="#555588" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.5"/>
+      <!-- belt -->
+      <rect x="84" y="266" width="72" height="10" rx="5" fill="#c94fff"/>
+      <ellipse cx="120" cy="271" rx="7" ry="5" fill="#ffe94a" stroke="#c94fff" stroke-width="1.5"/>
+    </g>
+
+    <!-- ═══ ARMS ═══ -->
+    <g class="zone" id="zone-arms" onclick="showCompliment('arms', event)">
+      <!-- left arm — long slim -->
+      <rect x="46" y="196" width="40" height="18" rx="9" fill="#d4926e" transform="rotate(18 66 205)"/>
+      <ellipse cx="50" cy="224" rx="10" ry="10" fill="#d4926e"/>
+      <circle cx="43" cy="219" r="4" fill="#d4926e"/>
+      <circle cx="48" cy="215" r="4" fill="#d4926e"/>
+      <circle cx="54" cy="213" r="4" fill="#d4926e"/>
+      <circle cx="60" cy="215" r="4" fill="#d4926e"/>
+      <!-- right arm -->
+      <rect x="154" y="196" width="40" height="18" rx="9" fill="#d4926e" transform="rotate(-18 174 205)"/>
+      <ellipse cx="190" cy="224" rx="10" ry="10" fill="#d4926e"/>
+      <circle cx="197" cy="219" r="4" fill="#d4926e"/>
+      <circle cx="192" cy="215" r="4" fill="#d4926e"/>
+      <circle cx="186" cy="213" r="4" fill="#d4926e"/>
+      <circle cx="180" cy="215" r="4" fill="#d4926e"/>
+    </g>
+
+    <!-- ═══ NECK ═══ -->
+    <rect x="110" y="162" width="20" height="34" rx="9" fill="#d4926e"/>
+    <!-- collarbone hint -->
+    <path d="M96,192 Q120,186 144,192" stroke="#c0846a" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+
+    <!-- ═══ HEAD & FACE ═══ -->
+    <g class="zone" id="zone-head" onclick="showCompliment('head', event)">
+
+      <!-- Hair back (dark straight hair, falls past shoulder) -->
+      <ellipse cx="120" cy="110" rx="52" ry="58" fill="#1a0a00"/>
+      <!-- side hair panels — straight, sleek -->
+      <rect x="68"  y="90" width="18" height="90" rx="9" fill="#1a0a00"/>
+      <rect x="154" y="90" width="18" height="90" rx="9" fill="#1a0a00"/>
+      <!-- hair sheen -->
+      <path d="M84,70 Q120,52 156,70" stroke="#5a3010" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>
+      <path d="M90,80 Q120,64 150,80" stroke="#6a4020" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
+
+      <!-- ═ PINK NIKE CAP ═ -->
+      <!-- cap brim -->
+      <path d="M64,100 Q68,94 120,92 Q172,94 176,100 Q160,107 120,108 Q80,107 64,100Z" fill="#e01870"/>
+      <!-- cap dome -->
+      <path d="M68,100 Q70,60 120,55 Q170,60 172,100 Q150,95 120,94 Q90,95 68,100Z" fill="#ff2d8a"/>
+      <!-- cap seam line -->
+      <path d="M120,56 Q120,75 120,94" stroke="#e01870" stroke-width="1.5" fill="none" opacity="0.6"/>
+      <path d="M94,58 Q100,76 102,94" stroke="#e01870" stroke-width="1"  fill="none" opacity="0.4"/>
+      <path d="M146,58 Q140,76 138,94" stroke="#e01870" stroke-width="1"  fill="none" opacity="0.4"/>
+      <!-- brim shadow -->
+      <path d="M64,100 Q68,104 120,105 Q172,104 176,100" stroke="#c01060" stroke-width="2" fill="none"/>
+      <!-- Nike Swoosh on cap (white) -->
+      <path d="M103,76 Q112,69 124,72 Q118,76 110,79 Q104,80 103,76Z" fill="white" opacity="0.92"/>
+      <!-- cap button top -->
+      <circle cx="120" cy="56" r="4" fill="#e01870" stroke="#c01060" stroke-width="1"/>
+      <!-- cap brim underside -->
+      <path d="M64,100 Q68,106 120,107 Q172,106 176,100 Q160,102 120,103 Q80,102 64,100Z" fill="#c0104e" opacity="0.5"/>
+
+      <!-- FACE skin -->
+      <ellipse cx="120" cy="128" rx="44" ry="50" fill="#d4926e"/>
+
+      <!-- ═ EYEBROWS — defined, slightly arched ═ -->
+      <path d="M96,108 Q104,102 113,106" stroke="#1a0a00" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M127,106 Q136,102 144,108" stroke="#1a0a00" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+      <!-- ═ EYES — almond shaped, dark iris ═ -->
+      <!-- left eye white -->
+      <path d="M95,118 Q104,112 114,118 Q104,124 95,118Z" fill="white"/>
+      <!-- right eye white -->
+      <path d="M126,118 Q135,112 145,118 Q135,124 126,118Z" fill="white"/>
+      <!-- left iris -->
+      <ellipse cx="105" cy="118" rx="5.5" ry="6" fill="#1a0a00"/>
+      <!-- right iris -->
+      <ellipse cx="135" cy="118" rx="5.5" ry="6" fill="#1a0a00"/>
+      <!-- eye shine -->
+      <circle cx="107" cy="116" r="1.8" fill="white"/>
+      <circle cx="137" cy="116" r="1.8" fill="white"/>
+      <!-- eyelid lines -->
+      <path d="M95,118 Q104,112 114,118" stroke="#1a0a00" stroke-width="1.5" fill="none"/>
+      <path d="M126,118 Q135,112 145,118" stroke="#1a0a00" stroke-width="1.5" fill="none"/>
+      <!-- lower lashline -->
+      <path d="M96,119 Q104,123 113,119" stroke="#3a1a00" stroke-width="0.8" fill="none" opacity="0.5"/>
+      <path d="M127,119 Q135,123 144,119" stroke="#3a1a00" stroke-width="0.8" fill="none" opacity="0.5"/>
+      <!-- upper lashes -->
+      <line x1="97"  y1="115" x2="94"  y2="110" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="103" y1="113" x2="102" y2="108" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="109" y1="113" x2="109" y2="108" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="128" y1="113" x2="128" y2="108" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="134" y1="113" x2="135" y2="108" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="140" y1="115" x2="143" y2="110" stroke="#1a0a00" stroke-width="1.5" stroke-linecap="round"/>
+
+      <!-- ═ NOSE — small, delicate ═ -->
+      <!-- nose bridge hint -->
+      <path d="M116,122 Q114,130 116,135" stroke="#c0846a" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.5"/>
+      <!-- nose tip — small button nose -->
+      <path d="M115,135 Q120,140 125,135" stroke="#b87055" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="120" cy="137" rx="4" ry="2.5" fill="#c87a5a" opacity="0.3"/>
+      <!-- nose stud (right nostril) -->
+      <circle cx="124" cy="136" r="2" fill="#d4af37" stroke="#b8960a" stroke-width="0.8"/>
+      <circle cx="124" cy="136" r="1" fill="#ffe94a" opacity="0.8"/>
+
+      <!-- ═ MOUTH — smirky, closed smile ═ -->
+      <!-- upper lip -->
+      <path d="M109,150 Q114,146 120,148 Q126,146 131,150" stroke="#b05040" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <!-- lower lip — slightly full -->
+      <path d="M109,150 Q120,159 131,150" stroke="#b05040" stroke-width="1.5" fill="#d4826a" opacity="0.4" stroke-linecap="round"/>
+      <!-- smirk — slightly asymmetric, barely there -->
+      <path d="M111,152 Q120,157 129,152" stroke="#b05040" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.7"/>
+
+      <!-- subtle blush -->
+      <ellipse cx="96"  cy="133" rx="11" ry="6" fill="#ffb3c6" opacity="0.35"/>
+      <ellipse cx="144" cy="133" rx="11" ry="6" fill="#ffb3c6" opacity="0.35"/>
+
+      <!-- small earrings (gold hoops) -->
+      <circle cx="76"  cy="128" r="4.5" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+      <circle cx="164" cy="128" r="4.5" fill="none" stroke="#d4af37" stroke-width="2.5"/>
+
+    </g>
+
+    <!-- invisible smile zone overlay -->
+    <ellipse class="zone" id="zone-smile" onclick="showCompliment('smile', event)"
+      cx="120" cy="152" rx="22" ry="12" fill="transparent" stroke="transparent"/>
+
+    <!-- invisible cap zone overlay -->
+    <ellipse class="zone" id="zone-cap" onclick="showCompliment('cap', event)"
+      cx="120" cy="77" rx="52" ry="26" fill="transparent" stroke="transparent"/>
+
+  </svg>
+
+  <!-- floating hints -->
+  <div class="hint" style="top: 10%; left: -20%; animation-delay: 0s;">Cap</div>
+  <div class="hint" style="top: 20%; right: -14%; animation-delay: 0.4s;">Face</div>
+  <div class="hint" style="top: 44%; left: -20%; animation-delay: 0.8s;">Arms</div>
+  <div class="hint" style="top: 54%; right: -18%; animation-delay: 1.2s;">Outfit</div>
+  <div class="hint" style="top: 80%; left: -16%; animation-delay: 1.6s;">Legs</div>
+</div>
+
+<div class="footer">
+  Made with love, just for you, Aayu.
+  <span class="love-note">With lots of love by Sid &hearts;</span>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <span class="modal-emoji" id="modalEmoji">🙈</span>
+    <div class="modal-title" id="modalTitle">Oh wow!</div>
+    <div class="modal-text" id="modalText">Loading compliment...</div>
+    <button class="modal-close" onclick="closeModal()">Okay fine 🙄</button>
+  </div>
+</div>
+
+<script>
+  const compliments = {
+    head: [
+      { emoji: "🧠", title: "Aayu's Brain!", text: "Vast, spacious, surprisingly vacant. Interior decorator reportedly quit. Try the cap area." },
+      { emoji: "😶", title: "The Face...", text: "A lot going on up here. Searched for compliment. Found mostly air and mild confusion." },
+      { emoji: "🕳️", title: "Deep Thoughts", text: "The compliment that was supposed to live here asked to be transferred. Repeatedly." },
+    ],
+    cap: [
+      { emoji: "🧢", title: "The Cap!", text: "Nike would like their cap back, Aayu. It's been weeks. Also: no compliment lives here either." },
+      { emoji: "✔️", title: "Just Do It", text: "Just Do It — except apparently 'it' is finding you a compliment. This machine has given up." },
+      { emoji: "🩷", title: "Very Pink.", text: "Bold choice. Very loud. Somehow still not as loud as your opinions. Respect." },
+    ],
+    smile: [
+      { emoji: "😬", title: "That Smirk!", text: "Ah yes, the smirk. The one that says 'I know something you don't'. You don't. There's no compliment here either." },
+      { emoji: "🦷", title: "Teeth Check!", text: "Dazzling. Completely compliment-free zone. The teeth filed a formal complaint about being clicked on." },
+    ],
+    body: [
+      { emoji: "👗", title: "Outfit Rating!", text: "Fashion-forward. Deeply commitment to vibes. Compliment: not found. Outfit: found. Make it make sense." },
+      { emoji: "💜", title: "Heart Zone!", text: "Searched here thoroughly. Found a crumpled receipt and a vibe. No compliment, though. Classic Aayu." },
+      { emoji: "✨", title: "Stylish?", text: "This section outsourced its compliment to the legs. The legs outsourced theirs to the cap. The cap is in denial." },
+    ],
+    arms: [
+      { emoji: "💪", title: "Strong Arms!", text: "These arms are long enough to carry the world's problems but not a single compliment. Noted." },
+      { emoji: "🙌", title: "Arm Appreciation!", text: "Raised both arms looking for a compliment. Came back empty. Very on-brand for this machine." },
+      { emoji: "🦾", title: "Power Detected!", text: "The compliment machine short-circuited here. Something about your energy. Cannot explain further." },
+    ],
+    legs: [
+      { emoji: "🦵", title: "Those Legs!", text: "Long. Objectively long. 5'9\" is not a personality but you're making it one. Still no compliment." },
+      { emoji: "👟", title: "Sneaker Area!", text: "Cute shoes. Zero compliments. The shoes tried to leave too. I genuinely don't blame them." },
+      { emoji: "🏃", title: "On the Run!", text: "The compliment for your legs saw you coming and left at a pace you'd honestly respect." },
+    ],
+  };
+
+  function showCompliment(zone, e) {
+    const options = compliments[zone];
+    const pick = options[Math.floor(Math.random() * options.length)];
+    document.getElementById('modalEmoji').textContent = pick.emoji;
+    document.getElementById('modalTitle').textContent = pick.title;
+    document.getElementById('modalText').textContent = pick.text;
+    document.getElementById('modalOverlay').classList.add('show');
+    spawnSparkles(e.clientX, e.clientY);
+  }
+
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('modalOverlay') || e.target.classList.contains('modal-close')) {
+      document.getElementById('modalOverlay').classList.remove('show');
+    }
+  }
+
+  function spawnSparkles(x, y) {
+    const emojis = ['✨','💕','😂','🎀','💅','🙈','🌸','💔'];
+    for (let i = 0; i < 7; i++) {
+      const el = document.createElement('div');
+      el.className = 'sparkle';
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.left = x + 'px';
+      el.style.top  = y + 'px';
+      const angle = (i / 7) * 360;
+      const dist  = 60 + Math.random() * 60;
+      el.style.setProperty('--dx', Math.cos(angle * Math.PI/180) * dist + 'px');
+      el.style.setProperty('--dy', Math.sin(angle * Math.PI/180) * dist + 'px');
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+  }
+</script>
+</body>
+</html>
